@@ -179,15 +179,16 @@ function leerHoja(filas){
   const linkCol = { ronda1: -1, opcion: -1, ronda2: -1 };
   const tipo = h => h.includes("favorit") ? "ronda1" : h.includes("opcion") ? "opcion" : h.includes("despecho") ? "ronda2" : null;
   H.forEach((h, i) => { if (!h.includes("link") && tipo(h) && col[tipo(h)] < 0) col[tipo(h)] = i; });
+  // Columnas de links: "Link favorita/opción/despecho", o cortas como "Link 1", "Link O", "Link 2"
+  const sueltas = [];
   H.forEach((h, i) => {
     if (!h.includes("link") && !h.includes("url") && !h.includes("video")) return;
-    let t = tipo(h);
-    if (!t){ // sin palabra clave: la canción más cercana a la izquierda que aún no tenga link
-      const cands = SLOTS.filter(s => col[s] >= 0 && col[s] < i && linkCol[s] < 0).sort((a,b) => col[b]-col[a]);
-      t = cands[0];
-    }
-    if (t && linkCol[t] < 0) linkCol[t] = i;
+    const resto = h.replace(/link|url|video/g, "");
+    let t = tipo(h) || ({ "1":"ronda1", "o":"opcion", "op":"opcion", "2":"ronda2" })[resto] || null;
+    if (t && linkCol[t] < 0) linkCol[t] = i; else sueltas.push(i);
   });
+  // Las que no dicen a cuál pertenecen se asignan en orden: favorita, opción, despecho
+  sueltas.forEach(i => { const s = SLOTS.find(s => linkCol[s] < 0); if (s) linkCol[s] = i; });
   if (col.nombre < 0 || col.ronda1 < 0) throw new Error("No encontré las columnas “Nombre” y “Favorita”.");
 
   const personas = [];
